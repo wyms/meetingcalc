@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Calculate the real cost of your meetings in real-time. See how much your team meetings actually cost based on salaries. Free, instant, no signup required.">
+    <meta name="keywords" content="meeting cost calculator, meeting expense, meeting cost, team meeting calculator, salary calculator, productivity tool">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Meeting Cost Calculator - See What Your Meetings Really Cost">
+    <meta property="og:description" content="Real-time meeting cost tracker. Add participants, start the timer, and watch the dollars tick up. Free, no signup required.">
+    <meta property="og:site_name" content="Meeting Cost Calculator">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Meeting Cost Calculator - See What Your Meetings Really Cost">
+    <meta name="twitter:description" content="Calculate meeting costs in real-time. Free productivity tool for teams.">
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2Q46QL4M7D"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-2Q46QL4M7D');
+    </script>
+
+    <title>Meeting Cost Calculator - Real-Time Meeting Expense Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 Meeting Cost Calculator</h1>
+            <p class="tagline">See what your meetings really cost in real-time</p>
+        </header>
+
+        <main id="app">
+            <!-- Setup Screen -->
+            <div id="setup-screen" class="screen active">
+                <div class="card">
+                    <h2>Add Participants</h2>
+
+                    <!-- Quick Presets -->
+                    <div class="presets">
+                        <h3>Quick Start</h3>
+                        <div class="preset-buttons">
+                            <button class="preset-btn" data-preset="small-team">Small Team<br><span>5 people @ $80k avg</span></button>
+                            <button class="preset-btn" data-preset="engineering">Engineering Team<br><span>8 people @ $100k avg</span></button>
+                            <button class="preset-btn" data-preset="exec-meeting">Executive Meeting<br><span>6 leaders @ $180k avg</span></button>
+                            <button class="preset-btn" data-preset="all-hands-30">All-Hands 30<br><span>30 people @ $85k avg</span></button>
+                            <button class="preset-btn" data-preset="all-hands-50">All-Hands 50<br><span>50 people @ $85k avg</span></button>
+                            <button class="preset-btn" data-preset="all-hands-100">All-Hands 100<br><span>100 people @ $85k avg</span></button>
+                        </div>
+                    </div>
+
+                    <div class="divider">or add manually</div>
+
+                    <!-- Manual Participant Entry -->
+                    <div class="participant-form">
+                        <div class="form-row">
+                            <input type="text" id="participant-name" placeholder="Name or role (optional)" class="input-field">
+                        </div>
+                        <div class="form-row">
+                            <select id="salary-type" class="input-field">
+                                <option value="annual">Annual Salary</option>
+                                <option value="hourly">Hourly Rate</option>
+                            </select>
+                            <input type="number" id="salary-amount" placeholder="Amount" class="input-field" min="0" step="1000">
+                            <button id="add-participant-btn" class="btn btn-secondary">+ Add</button>
+                        </div>
+                    </div>
+
+                    <!-- Participants List -->
+                    <div id="participants-list" class="participants-list">
+                        <!-- Participants will be added here dynamically -->
+                    </div>
+
+                    <div class="participants-summary" id="participants-summary" style="display: none;">
+                        <strong>Total Participants: <span id="participant-count">0</span></strong>
+                        <span class="cost-per-hour">Est. cost per hour: <strong id="hourly-rate-display">$0</strong></span>
+                    </div>
+
+                    <button id="start-meeting-btn" class="btn btn-primary" disabled>Start Meeting</button>
+                </div>
+            </div>
+
+            <!-- Meeting Screen -->
+            <div id="meeting-screen" class="screen">
+                <div class="meeting-info">
+                    <div class="participant-count-display">
+                        <span id="meeting-participant-count">0</span> participants
+                    </div>
+                    <div class="timer-display" id="timer-display">00:00:00</div>
+                </div>
+
+                <div class="cost-display">
+                    <div class="cost-label">Meeting Cost</div>
+                    <div class="cost-amount" id="cost-amount">$0.00</div>
+                    <div class="cost-per-minute">
+                        <span id="cost-per-minute">$0.00</span> per minute
+                    </div>
+                </div>
+
+                <div class="meeting-controls">
+                    <button id="pause-btn" class="btn btn-secondary">Pause</button>
+                    <button id="end-meeting-btn" class="btn btn-danger">End Meeting</button>
+                </div>
+
+                <div class="participants-in-meeting">
+                    <h3>In this meeting:</h3>
+                    <div id="meeting-participants-list"></div>
+                </div>
+            </div>
+
+            <!-- Summary Screen -->
+            <div id="summary-screen" class="screen">
+                <div class="card summary-card">
+                    <h2>Meeting Summary</h2>
+
+                    <div class="summary-stats">
+                        <div class="stat-box highlight">
+                            <div class="stat-label">Total Cost</div>
+                            <div class="stat-value" id="summary-total-cost">$0.00</div>
+                        </div>
+
+                        <div class="stat-row">
+                            <div class="stat-box">
+                                <div class="stat-label">Duration</div>
+                                <div class="stat-value" id="summary-duration">0:00:00</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-label">Participants</div>
+                                <div class="stat-value" id="summary-participants">0</div>
+                            </div>
+                        </div>
+
+                        <div class="stat-box">
+                            <div class="stat-label">Cost Per Minute</div>
+                            <div class="stat-value" id="summary-cost-per-minute">$0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="summary-message" id="summary-message">
+                        <!-- Dynamic message will appear here -->
+                    </div>
+
+                    <div class="summary-actions">
+                        <button id="copy-summary-btn" class="btn btn-secondary">Copy Summary</button>
+                        <button id="new-meeting-btn" class="btn btn-primary">Calculate Another Meeting</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>All calculations are done locally in your browser. No data is stored or shared.</p>
+            <p class="tip">💡 <strong>Tip:</strong> Screenshot the summary to share with your team</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
