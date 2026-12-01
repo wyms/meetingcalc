@@ -9,7 +9,7 @@ A real-time meeting cost calculator that helps visualize how much your meetings 
 - **Flexible input**: Support for both annual salaries and hourly rates
 - **Shareable summaries**: Copy meeting cost summaries to share with your team
 - **Zero friction**: No signup, no backend, works entirely in your browser
-- **Privacy-first**: All calculations done locally, no data stored or shared
+- Names, salaries, and meeting costs stay in the tab until you close or refresh it. The calculator uses no analytics or persistent storage.
 - **Mobile responsive**: Works on desktop and mobile devices
 
 ## How to Use
@@ -54,10 +54,11 @@ npx http-server
 This is a static website that can be deployed to any static hosting service:
 
 ### GitHub Pages
-1. Push code to GitHub repository
-2. Go to Settings > Pages
-3. Select main branch as source
-4. Your site will be live at `https://yourusername.github.io/meetingcalc`
+
+1. Push the site files to `main`.
+2. Under **Settings → Pages**, choose **Deploy from a branch**.
+3. Select **main** and **/(root)**, then save.
+4. Once GitHub finishes publishing, open the [meeting calculator](https://wyms.github.io/meetingcalc/).
 
 ### Netlify
 1. Drag and drop the folder to Netlify

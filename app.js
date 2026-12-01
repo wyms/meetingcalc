@@ -4,7 +4,6 @@ const state = {
     isRunning: false,
     isPaused: false,
     startTime: null,
-    pausedTime: 0,
     elapsedSeconds: 0,
     totalCost: 0,
     timerInterval: null
@@ -69,7 +68,8 @@ function formatCurrency(amount) {
     }).format(amount);
 }
 
-function formatTime(seconds) {
+function formatTime(elapsedSeconds) {
+    const seconds = Math.floor(elapsedSeconds);
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
@@ -89,17 +89,20 @@ function getCostPerSecond() {
 }
 
 // Participant Management
-function addParticipant(name, salary, type) {
-    const hourlyRate = calculateHourlyRate(salary, type);
-    const participant = {
-        id: Date.now(),
+let nextParticipantId = 1;
+
+function createParticipant(name, salary, type) {
+    return {
+        id: nextParticipantId++,
         name: name || `${type === 'hourly' ? 'Hourly' : 'Annual'} Employee`,
         salary: parseFloat(salary),
-        type: type,
-        hourlyRate: hourlyRate
+        type,
+        hourlyRate: calculateHourlyRate(salary, type)
     };
+}
 
-    state.participants.push(participant);
+function addParticipant(name, salary, type) {
+    state.participants.push(createParticipant(name, salary, type));
     renderParticipants();
     updateSummary();
     clearInputs();
@@ -124,18 +127,30 @@ function renderParticipants() {
         return;
     }
 
-    participantsList.innerHTML = state.participants.map(p => `
-        <div class="participant-item">
-            <div class="participant-info">
-                <div class="participant-name">${p.name}</div>
-                <div class="participant-salary">
-                    ${formatCurrency(p.salary)} ${p.type === 'hourly' ? '/hour' : '/year'}
-                    (${formatCurrency(p.hourlyRate)}/hr)
-                </div>
-            </div>
-            <button class="remove-btn" onclick="removeParticipant(${p.id})">×</button>
-        </div>
-    `).join('');
+    const rows = document.createDocumentFragment();
+    for (const participant of state.participants) {
+        const row = document.createElement('div');
+        row.className = 'participant-item';
+        const info = document.createElement('div');
+        info.className = 'participant-info';
+        const name = document.createElement('div');
+        name.className = 'participant-name';
+        name.textContent = participant.name;
+        const salary = document.createElement('div');
+        salary.className = 'participant-salary';
+        const unit = participant.type === 'hourly' ? '/hour' : '/year';
+        salary.textContent = `${formatCurrency(participant.salary)} ${unit} (${formatCurrency(participant.hourlyRate)}/hr)`;
+        info.append(name, salary);
+
+        const remove = document.createElement('button');
+        remove.className = 'remove-btn';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', `Remove ${participant.name}`);
+        remove.addEventListener('click', () => removeParticipant(participant.id));
+        row.append(info, remove);
+        rows.append(row);
+    }
+    participantsList.replaceChildren(rows);
 
     startMeetingBtn.disabled = false;
 }
@@ -153,18 +168,27 @@ function updateSummary() {
 
 function applyPreset(presetKey) {
     const preset = presets[presetKey];
-    state.participants = [];
-
-    for (let i = 0; i < preset.count; i++) {
-        addParticipant(`${preset.name} Member ${i + 1}`, preset.avgSalary, 'annual');
-    }
+    state.participants = Array.from({ length: preset.count }, (_, i) =>
+        createParticipant(`${preset.name} Member ${i + 1}`, preset.avgSalary, 'annual'));
+    renderParticipants();
+    updateSummary();
+    clearInputs();
 }
 
 // Meeting Timer
+function captureElapsedTime() {
+    state.elapsedSeconds = (performance.now() - state.startTime) / 1000;
+    state.totalCost = getCostPerSecond() * state.elapsedSeconds;
+}
+
 function startMeeting() {
+    if (state.isRunning || state.participants.length === 0) return;
     state.isRunning = true;
     state.isPaused = false;
-    state.startTime = Date.now() - (state.pausedTime * 1000);
+    state.startTime = performance.now();
+    state.elapsedSeconds = 0;
+    state.totalCost = 0;
+    pauseBtn.textContent = 'Pause';
 
     showScreen('meeting');
     renderMeetingParticipants();
@@ -172,29 +196,33 @@ function startMeeting() {
 
     state.timerInterval = setInterval(() => {
         if (!state.isPaused) {
-            state.elapsedSeconds = Math.floor((Date.now() - state.startTime) / 1000);
-            state.totalCost = getCostPerSecond() * state.elapsedSeconds;
+            captureElapsedTime();
             updateMeetingDisplay();
         }
     }, 100); // Update every 100ms for smooth animation
 }
 
 function pauseMeeting() {
+    if (!state.isRunning) return;
     if (state.isPaused) {
         // Resume
         state.isPaused = false;
-        state.startTime = Date.now() - (state.elapsedSeconds * 1000);
+        state.startTime = performance.now() - state.elapsedSeconds * 1000;
         pauseBtn.textContent = 'Pause';
     } else {
         // Pause
+        captureElapsedTime();
         state.isPaused = true;
-        state.pausedTime = state.elapsedSeconds;
+        updateMeetingDisplay();
         pauseBtn.textContent = 'Resume';
     }
 }
 
 function endMeeting() {
+    if (!state.isRunning) return;
+    if (!state.isPaused) captureElapsedTime();
     clearInterval(state.timerInterval);
+    state.timerInterval = null;
     state.isRunning = false;
     showSummary();
 }
@@ -207,19 +235,22 @@ function updateMeetingDisplay() {
 }
 
 function renderMeetingParticipants() {
-    meetingParticipantsList.innerHTML = state.participants.map(p => `
-        <div class="meeting-participant-item">
-            <strong>${p.name}</strong><br>
-            ${formatCurrency(p.hourlyRate)}/hr
-        </div>
-    `).join('');
+    const rows = document.createDocumentFragment();
+    for (const participant of state.participants) {
+        const row = document.createElement('div');
+        row.className = 'meeting-participant-item';
+        const name = document.createElement('strong');
+        name.textContent = participant.name;
+        row.append(name, document.createElement('br'), `${formatCurrency(participant.hourlyRate)}/hr`);
+        rows.append(row);
+    }
+    meetingParticipantsList.replaceChildren(rows);
 }
 
 // Summary Screen
 function showSummary() {
     showScreen('summary');
 
-    const durationMinutes = Math.floor(state.elapsedSeconds / 60);
     const costPerMin = getCostPerMinute();
 
     summaryTotalCost.textContent = formatCurrency(state.totalCost);
@@ -260,10 +291,9 @@ Generated with Meeting Cost Calculator
     `.trim();
 
     navigator.clipboard.writeText(summaryText).then(() => {
-        const originalText = copySummaryBtn.textContent;
         copySummaryBtn.textContent = '✓ Copied!';
         setTimeout(() => {
-            copySummaryBtn.textContent = originalText;
+            copySummaryBtn.textContent = 'Copy Summary';
         }, 2000);
     });
 }
@@ -273,11 +303,13 @@ function resetApp() {
     state.isRunning = false;
     state.isPaused = false;
     state.startTime = null;
-    state.pausedTime = 0;
     state.elapsedSeconds = 0;
     state.totalCost = 0;
 
     clearInterval(state.timerInterval);
+    state.timerInterval = null;
+    pauseBtn.textContent = 'Pause';
+    copySummaryBtn.textContent = 'Copy Summary';
     showScreen('setup');
     renderParticipants();
     updateSummary();
